@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Self-Study Timetable App</title>
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family:Arial, sans-serif;
+    }
+    body{
+      background:#dff1ff;
+      padding:20px;
+    }
+    .container{
+      max-width:700px;
+      margin:auto;
+      background:white;
+      padding:20px;
+      border-radius:20px;
+      box-shadow:0 0 10px rgba(0,0,0,0.2);
+    }
+    h1{
+      text-align:center;
+      color:#0077ff;
+      margin-bottom:20px;
+    }
+    label{
+      font-weight:bold;
+      display:block;
+      margin-top:15px;
+      margin-bottom:5px;
+    }
+    select, input{
+      width:100%;
+      padding:12px;
+      border-radius:10px;
+      border:1px solid #ccc;
+      font-size:16px;
+    }
+    .subjects{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+      margin-top:10px;
+    }
+    .subject-box{
+      background:#f1f1f1;
+      padding:10px;
+      border-radius:10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button{
+      width:100%;
+      padding:14px;
+      border:none;
+      border-radius:12px;
+      background:#0077ff;
+      color:white;
+      font-size:18px;
+      margin-top:20px;
+      cursor:pointer;
+      font-weight: bold;
+    }
+    button:hover{
+      background:#005ed1;
+    }
+    .day-card{
+      background:#eef7ff;
+      padding:20px;
+      border-radius:15px;
+      margin-top:20px;
+      border-left: 5px solid #0077ff;
+    }
+    .day-card h2 {
+      color: #005ed1;
+      margin-bottom: 10px;
+    }
+    .period{
+      background:white;
+      padding:15px;
+      border-radius:10px;
+      margin-top:10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .period-info h3 {
+      font-size: 16px;
+      color: #333;
+    }
+    .period-info p {
+      font-size: 14px;
+      color: #555;
+      margin-top: 2px;
+    }
+    .alarm-btn{
+      background:red;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      width: auto;
+      margin-top: 0;
+    }
+    .alarm-btn:hover{
+      background:darkred;
+    }
+    .info-text {
+      background: #fff8db;
+      padding: 10px;
+      border-radius: 10px;
+      margin-top: 15px;
+      font-size: 14px;
+      color: #665200;
+      border-left: 4px solid #ffcc00;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Smart Self-Study Timetable</h1>
+
+  <label>Enter Your Name</label>
+  <input type="text" id="studentName" placeholder="अपना नाम लिखें...">
+
+  <label>Select Class</label>
+  <select id="studentClass">
+    <option>Class 1</option><option>Class 2</option><option>Class 3</option>
+    <option>Class 4</option><option>Class 5</option><option>Class 6</option>
+    <option>Class 7</option><option>Class 8</option><option>Class 9</option>
+    <option>Class 10</option><option>Class 11</option><option>Class 12</option>
+  </select>
+
+  <label>School Start Time</label>
+  <input type="time" id="startTime" value="07:00">
+
+  <label>School End Time (जब स्कूल खत्म होता है)</label>
+  <input type="time" id="endTime" value="12:00">
+
+  <label>Your Bedtime (रात को सोने का समय)</label>
+  <input type="time" id="bedTime" value="21:30">
+
+  <div class="info-text">
+    💡 <b>यह ऐप कैसे काम करता है?</b> आपके स्कूल खत्म होने के बाद (जैसे दोपहर 12:00 बजे) आपको फ्रेश होने के लिए 1 घंटा आराम दिया जाएगा। उसके बाद से लेकर आपके सोने के समय तक के बीच के समय का यह <b>घर की पढ़ाई (Self-Study)</b> का टाइमटेबल बनाएगा।
+  </div>
+
+  <label>Select Exactly 7 Subjects for Self-Study</label>
+  <div class="subjects">
+    <div class="subject-box"><input type="checkbox" value="Math" checked> Math</div>
+    <div class="subject-box"><input type="checkbox" value="Science" checked> Science</div>
+    <div class="subject-box"><input type="checkbox" value="English" checked> English</div>
+    <div class="subject-box"><input type="checkbox" value="Hindi" checked> Hindi</div>
+    <div class="subject-box"><input type="checkbox" value="SST" checked> SST</div>
+    <div class="subject-box"><input type="checkbox" value="Computer" checked> Computer</div>
+    <div class="subject-box"><input type="checkbox" value="GK" checked> GK</div>
+  </div>
+
+  <button onclick="generateTimeTable()">Generate Home Study Timetable</button>
+
+  <div id="timetable"></div>
+</div>
+
+<script>
+let notificationPermission = false;
+let activeAlarms = [];
+
+window.onload = function(){
+  if("Notification" in window){
+    Notification.requestPermission().then(permission=>{
+      if(permission === "granted"){
+        notificationPermission = true;
+      }
+    });
+  }
+};
+
+function generateTimeTable(){
+  let endTime = document.getElementById("endTime").value;
+  let bedTime = document.getElementById("bedTime").value;
+  let selectedClass = document.getElementById("studentClass").value;
+  let studentName = document.getElementById("studentName").value || "Student";
+
+  if(endTime === "" || bedTime === ""){
+    alert("Please enter School End Time and Bedtime");
+    return;
+  }
+
+  // स्कूल खत्म होने का समय और सोने का समय मिनटों में बदलें
+  let schoolEndMin = convertToMinutes(endTime);
+  let bedTimeMin = convertToMinutes(bedTime);
+
+  // 🛠️ नया लॉजिक: स्कूल खत्म होने के 60 मिनट (1 घंटा) बाद से पढ़ाई शुरू होगी
+  let studyStartMin = schoolEndMin + 60; 
+
+  // अगर सोने का समय दोपहर का डाल दिया हो (रात 12 बजे के बाद का लॉजिक)
+  if(bedTimeMin < studyStartMin) {
+    bedTimeMin += 24 * 60; // अगले दिन में जोड़ें
+  }
+
+  let totalFreeMinutes = bedTimeMin - studyStartMin;
+
+  if(totalFreeMinutes <= 120){
+    alert("Error: सोने के समय और स्कूल खत्म होने के समय में पर्याप्त अंतर होना चाहिए ताकि आप घर पर पढ़ सकें!");
+    return;
+  }
+
+  let checkedSubjects = document.querySelectorAll('input[type="checkbox"]:checked');
+  let subjects = [];
+  checkedSubjects.forEach((sub)=>{ subjects.push(sub.value); });
+
+  if(subjects.length !== 7){
+    alert("Please select exactly 7 subjects");
+    return;
+  }
+
+  // फ्री टाइम को 7 पीरियड्स में बांटें
+  let periodDuration = Math.floor(totalFreeMinutes / 7);
+  let days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  let output = `<h2 style="text-align:center; margin-top:20px; color:#333;">${studentName}'s Self-Study Chart (${selectedClass})</h2>`;
+
+  for(let d = 0; d < days.length; d++){
+    output += `<div class="day-card"><h2>${days[d]}</h2>`;
+    let currentTime = studyStartMin;
+
+    for(let p = 0; p < 7; p++){
+      let nextTime = currentTime + periodDuration;
+      let startPeriod = formatTime(currentTime);
+      let endPeriod = formatTime(nextTime);
+      let subject = subjects[(p + d) % subjects.length];
+
+      output += `
+        <div class="period">
+          <div class="period-info">
+            <h3>Study Period ${p+1}: ${subject}</h3>
+            <p>⏰ ${startPeriod} - ${endPeriod}</p>
+          </div>
+          <button class="alarm-btn" onclick="setAlarm('${subject}', '${startPeriod}', '${days[d]}')">
+            Set Alarm
+          </button>
+        </div>
+      `;
+      currentTime = nextTime;
+    }
+    output += `</div>`;
+  }
+  document.getElementById("timetable").innerHTML = output;
+}
+
+function convertToMinutes(time){
+  let parts = time.split(":");
+  return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+}
+
+function formatTime(minutes){
+  // 24 घंटे से ऊपर के मिनटों को वापस नॉर्मल चक्र में लाने के लिए
+  minutes = minutes % (24 * 60); 
+  let hrs = Math.floor(minutes / 60);
+  let mins = minutes % 60;
+  let ampm = hrs >= 12 ? "PM" : "AM";
+  hrs = hrs % 12;
+  if(hrs === 0){ hrs = 12; }
+  mins = mins < 10 ? "0" + mins : mins;
+  return hrs + ":" + mins + " " + ampm;
+}
+
+function setAlarm(subject, alarmTime, dayName){
+  if(!notificationPermission){
+    alert("Notification permission denied. Please allow it.");
+    return;
+  }
+
+  let timeAndFormat = alarmTime.split(" ");
+  let pureTime = timeAndFormat[0];
+  let format = timeAndFormat[1];
+  let timeParts = pureTime.split(":");
+
+  let hrs = parseInt(timeParts[0]);
+  let mins = parseInt(timeParts[1]);
+
+  if(format === "PM" && hrs !== 12){ hrs += 12; }
+  if(format === "AM" && hrs === 12){ hrs = 0; }
+
+  let now = new Date();
+  let alarm = new Date();
+
+  let daysMap = {
+    "Sunday":0, "Monday":1, "Tuesday":2, "Wednesday":3, "Thursday":4, "Friday":5, "Saturday":6
+  };
+
+  let today = now.getDay();
+  let targetDay = daysMap[dayName];
+  let diff = targetDay - today;
+
+  if(diff < 0){ diff += 7; }
+
+  if(diff === 0 && (hrs < now.getHours() || (hrs === now.getHours() && mins <= now.getMinutes()))){
+    diff = 7;
+  }
+
+  alarm.setDate(now.getDate() + diff);
+  alarm.setHours(hrs);
+  alarm.setMinutes(mins);
+  alarm.setSeconds(0);
+  alarm.setMilliseconds(0);
+
+  activeAlarms.push({
+    id: Date.now() + Math.random(),
+    subject: subject,
+    triggerTime: alarm.getTime()
+  });
+
+  alert("⏰ Self-Study Alarm Set!\n\nSubject: " + subject + "\nDay: " + dayName + "\nTime: " + alarmTime);
+}
+
+// चौकीदार इंजन जो बैकग्राउंड में चेक करेगा और नाम लेकर बुलाएगा
+setInterval(() => {
+  let currentTime = new Date().getTime();
+  let studentName = document.getElementById("studentName").value || "Student";
+
+  for (let i = activeAlarms.length - 1; i >= 0; i--) {
+    if (currentTime >= activeAlarms[i].triggerTime) {
+      
+      new Notification("📚 Self-Study Reminder", {
+        body: `${studentName}, आपके घर पर ${activeAlarms[i].subject} पढ़ने का समय हो गया है!`,
+        icon: "https://cdn-icons-png.flaticon.com/512/591/591576.png"
+      });
+
+      activeAlarms.splice(i, 1); 
+    }
+  }
+}, 10000);
+</script>
+
+</body>
+</html>
